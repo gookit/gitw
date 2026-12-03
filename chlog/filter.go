@@ -37,9 +37,9 @@ func MsgLenFilter(minLen int) ItemFilterFunc {
 }
 
 // WordsLenFilter handler
-//  - For English text: counts words separated by whitespace
-//  - For Chinese text: counts characters (runes) since Chinese doesn't use spaces
-//  - For mixed text: counts both English words and Chinese characters
+//   - For English text: counts words separated by whitespace
+//   - For Chinese text: counts characters (runes) since Chinese doesn't use spaces
+//   - For mixed text: counts both English words and Chinese characters
 func WordsLenFilter(minLen int) ItemFilterFunc {
 	return func(li *LogItem) bool {
 		msg := li.Msg
