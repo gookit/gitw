@@ -334,7 +334,9 @@ func Var(name string) string {
 	if err != nil {
 		return ""
 	}
-	return val
+	// trim tail newline on command output.
+	// eg: run `git var GIT_EDITOR` will output "vim\n"
+	return strings.TrimRight(val, "\r\n")
 }
 
 // AllVars get all git vars
