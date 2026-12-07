@@ -5,7 +5,7 @@ go 1.22
 require (
 	github.com/gookit/color v1.6.3
 	github.com/gookit/goutil v0.10.0
-	github.com/gookit/slog v0.7.1
+	github.com/gookit/slog v0.7.2
 )
 
 require (
