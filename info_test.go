@@ -284,3 +284,53 @@ func TestStatusInfo_FromLines(t *testing.T) {
 	assert.False(t, si.IsCleaned())
 	assert.Gt(t, si.FileNum(), 2)
 }
+
+func TestStatusInfo_branchLine(t *testing.T) {
+	tests := []struct {
+		line, branch, remote, upBranch string
+	}{
+		{"## main...origin/main", "main", "origin", "main"},
+		{"## main...origin/main [ahead 1, behind 2]", "main", "origin", "main"},
+		{"## main...origin/main [gone]", "main", "origin", "main"},
+		{"## feature/v1.2...origin/feature/v1.2", "feature/v1.2", "origin", "feature/v1.2"},
+		{"## dev...main", "dev", "", "main"}, // upstream is a local branch
+		{"## main", "main", "", ""},
+		{"## No commits yet on main", "main", "", ""},
+		{"## HEAD (no branch)", "", "", ""},
+	}
+
+	for _, tt := range tests {
+		si := gitw.NewStatusInfo(tt.line)
+		assert.Eq(t, tt.branch, si.Branch, tt.line)
+		assert.Eq(t, tt.remote, si.UpRemote, tt.line)
+		assert.Eq(t, tt.upBranch, si.UpBranch, tt.line)
+		assert.True(t, si.IsCleaned(), tt.line)
+	}
+}
+
+func TestStatusInfo_fileMarks(t *testing.T) {
+	si := gitw.NewStatusInfo(`## main
+A  new.go
+AM new2.go
+M  staged.go
+ M changed.go
+MM both.go
+D  removed.go
+R  old.go -> moved.go
+RD old2.go -> moved2.go
+UU conflict.go
+?? untracked.go
+!! ignored.go
+`)
+
+	assert.Eq(t, []string{"new.go", "new2.go"}, si.Added)
+	assert.Eq(t, []string{"staged.go", "changed.go", "both.go"}, si.Modified)
+	assert.Eq(t, []string{"removed.go"}, si.Deleted)
+	assert.Eq(t, []string{"old.go -> moved.go", "old2.go -> moved2.go"}, si.Renamed)
+	assert.Eq(t, []string{"conflict.go"}, si.Unmerged)
+	assert.Eq(t, []string{"untracked.go"}, si.Unstacked)
+	assert.Eq(t, 10, si.FileNum())
+
+	// only a new staged file
+	assert.False(t, gitw.NewStatusInfo("A  new.go").IsCleaned())
+}
