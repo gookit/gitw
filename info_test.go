@@ -187,6 +187,24 @@ func TestBranchInfo_parse_invalid(t *testing.T) {
 	assert.NotEmpty(t, bis.Remotes("origin"))
 }
 
+func TestBranchInfos_SetBrLinesAfterParse(t *testing.T) {
+	bis := gitw.NewBranchInfos("* old\n  remotes/origin/old\n* (HEAD)").Parse()
+	assert.Err(t, bis.LastErr())
+
+	bis.SetBrLines([]string{"* main", "  remotes/upstream/main"})
+	bis.Parse()
+	assert.NoErr(t, bis.LastErr())
+	assert.Eq(t, "main", bis.Current().Name)
+	assert.False(t, bis.HasLocal("old"))
+	assert.False(t, bis.HasRemote("old", "origin"))
+	assert.True(t, bis.HasRemote("main", "upstream"))
+
+	bis.SetBrLines(nil)
+	bis.Parse()
+	assert.Nil(t, bis.Current())
+	assert.Empty(t, bis.All())
+}
+
 func TestBranchInfo_parse_verbose(t *testing.T) {
 	gitOut := `
   fea/new_br001              73j824d the message 001

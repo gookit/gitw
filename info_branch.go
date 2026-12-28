@@ -303,9 +303,9 @@ func (bs *BranchInfos) LastErr() error {
 	return bs.err
 }
 
-// SetBrLines for parse.
+// SetBrLines replaces the branch listing and discards previous parse results.
 func (bs *BranchInfos) SetBrLines(brLines []string) {
-	bs.brLines = brLines
+	*bs = BranchInfos{brLines: brLines}
 }
 
 // Current branch
