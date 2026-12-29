@@ -19,9 +19,6 @@ func ParseRemoteURL(URL string, r *RemoteInfo) (err error) {
 		return ErrRemoteInfoNil
 	}
 
-	var str string
-	hasSfx := strings.HasSuffix(URL, ".git")
-
 	// eg: "git@github.com:gookit/gitw.git"
 	if gitutil.IsSSHProto(URL) {
 		r.Proto = ProtoSSH
@@ -43,10 +40,8 @@ func ParseRemoteURL(URL string, r *RemoteInfo) (err error) {
 			return nil
 		}
 
-		str = strings.TrimPrefix(strings.TrimPrefix(URL, "ssh://"), "git@")
-		if hasSfx {
-			str = str[0 : len(str)-4]
-		}
+		str := strings.TrimPrefix(strings.TrimPrefix(URL, "ssh://"), "git@")
+		str = strings.TrimSuffix(str, ".git")
 
 		host, path, ok := strutil.Cut(str, ":")
 		if !ok {
@@ -67,26 +62,21 @@ func ParseRemoteURL(URL string, r *RemoteInfo) (err error) {
 		return nil
 	}
 
-	// http protocol
-	str = URL
-	if hasSfx {
-		str = URL[0 : len(URL)-4]
-	}
-
-	// eg: "https://github.com/gookit/gitw.git"
-	info, err := url.Parse(str)
+	// HTTP and SSH URLs use the same group and repository path.
+	info, err := url.Parse(URL)
 	if err != nil {
 		return err
 	}
 
-	group, repo, ok := strutil.Cut(strings.Trim(info.Path, "/"), "/")
-	if !ok {
+	group, repo, err := splitRemotePath(info.Path)
+	if err != nil {
 		return errorx.Rawf("invalid http URL path: %s", info.Path)
 	}
 
 	r.Proto = ProtoHTTP
 	r.Scheme = info.Scheme
-	r.Host, r.Group, r.Repo = info.Host, group, repo
+	r.Host, r.Port = info.Hostname(), mathutil.SafeInt(info.Port())
+	r.Group, r.Repo = group, repo
 	return nil
 }
 

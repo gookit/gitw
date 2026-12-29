@@ -35,6 +35,49 @@ func TestNewRemoteInfo(t *testing.T) {
 	assert.Eq(t, "https://github.com/gookit/gitw", rt.RawURLOfHTTP())
 }
 
+func TestNewRemoteInfo_httpPort(t *testing.T) {
+	for _, tt := range []struct {
+		host, literal string
+	}{
+		{"git.example.com", "git.example.com"},
+		{"2001:db8::1", "[2001:db8::1]"},
+	} {
+		t.Run(tt.host, func(t *testing.T) {
+			addr := tt.literal + ":8443"
+			raw := "https://" + addr + "/org/project.git"
+			rt, err := gitw.NewRemoteInfo("origin", raw, gitw.RemoteTypeFetch)
+			if !assert.NoErr(t, err) {
+				return
+			}
+			assert.Eq(t, tt.host, rt.Host)
+			assert.Eq(t, 8443, rt.Port)
+			assert.Eq(t, addr, rt.HostWithPort())
+			assert.Eq(t, "https://"+addr, rt.HTTPHost())
+			assert.Eq(t, "http://"+addr, rt.HTTPHost(true))
+			assert.Eq(t, "https://"+addr+"/org/project", rt.URLOfHTTPS())
+			assert.Eq(t, "http://"+addr+"/org/project", rt.URLOfHTTP())
+			assert.Eq(t, raw, rt.RawURLOfHTTP())
+			assert.Eq(t, "git@"+tt.literal+":org/project.git", rt.GitURL())
+		})
+	}
+}
+
+func TestNewRemoteInfo_httpMultiGroupPath(t *testing.T) {
+	for _, raw := range []string{
+		"http://git.example.com/group/sub/project",
+		"https://git.example.com/group/sub/project.git",
+	} {
+		rt, err := gitw.NewRemoteInfo("origin", raw, gitw.RemoteTypePush)
+		if !assert.NoErr(t, err) {
+			continue
+		}
+		assert.Eq(t, "group/sub", rt.Group)
+		assert.Eq(t, "project", rt.Repo)
+		assert.Eq(t, "group/sub/project", rt.RepoPath())
+		assert.Eq(t, "git@git.example.com:group/sub/project.git", rt.GitURL())
+	}
+}
+
 func TestNewRemoteInfo_sshAndGit(t *testing.T) {
 	URL := "ssh://git@github.com:gookit/gitw.git"
 	rt, err := gitw.NewRemoteInfo("origin", URL, gitw.RemoteTypePush)

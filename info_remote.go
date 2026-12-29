@@ -2,6 +2,8 @@ package gitw
 
 import (
 	"fmt"
+	"net"
+	"strings"
 
 	"github.com/gookit/goutil/mathutil"
 )
@@ -90,7 +92,7 @@ func (r *RemoteInfo) Invalid() bool {
 
 // GitURL build. eg: "git@github.com:gookit/gitw.git"
 func (r *RemoteInfo) GitURL() string {
-	return SchemeGIT + "@" + r.Host + ":" + r.Group + "/" + r.Repo + ".git"
+	return SchemeGIT + "@" + r.hostLiteral() + ":" + r.RepoPath() + ".git"
 }
 
 // RawURLOfHTTP get remote url, if RemoteInfo.URL is git proto, build an HTTPS url.
@@ -123,13 +125,13 @@ func (r *RemoteInfo) buildHTTPURL(toHttps bool) string {
 		schema = SchemeHTTPS
 	}
 
-	return schema + "://" + r.Host + "/" + r.Group + "/" + r.Repo
+	return schema + "://" + r.httpAuthority() + "/" + r.RepoPath()
 }
 
 // HTTPHost URL build. return like: https://github.com
 func (r *RemoteInfo) HTTPHost(disableHttps ...bool) string {
 	if len(disableHttps) > 0 && disableHttps[0] {
-		return SchemeHTTP + "://" + r.Host
+		return SchemeHTTP + "://" + r.httpAuthority()
 	}
 
 	schema := r.Scheme
@@ -137,7 +139,7 @@ func (r *RemoteInfo) HTTPHost(disableHttps ...bool) string {
 		schema = SchemeHTTPS
 	}
 
-	return schema + "://" + r.Host
+	return schema + "://" + r.httpAuthority()
 }
 
 // Path string
@@ -155,7 +157,23 @@ func (r *RemoteInfo) String() string {
 	return fmt.Sprintf("%s  %s (%s)", r.Name, r.URL, r.Type)
 }
 
+// Keep brackets around an IPv6 host when there is no port to join.
+func (r *RemoteInfo) hostLiteral() string {
+	if strings.Contains(r.Host, ":") {
+		return "[" + r.Host + "]"
+	}
+	return r.Host
+}
+
+func (r *RemoteInfo) httpAuthority() string {
+	// An SSH port belongs to the Git transport, not the web interface.
+	if r.Proto == ProtoHTTP && r.Port > 0 {
+		return r.HostWithPort()
+	}
+	return r.hostLiteral()
+}
+
 // HostWithPort host with port
 func (r *RemoteInfo) HostWithPort() string {
-	return r.Host + ":" + mathutil.String(r.Port)
+	return net.JoinHostPort(r.Host, mathutil.String(r.Port))
 }
